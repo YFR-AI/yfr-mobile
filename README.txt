@@ -1,0 +1,1 @@
+YFR MOBILE V0.1 — local prototype only. Serve directory using HTTPS for iPhone installation and offline caching. Open in Safari, Share > Add to Home Screen. No backend, authentication or remote commands. For local desktop preview: python3 -m http.server 8080 --bind 127.0.0.1
