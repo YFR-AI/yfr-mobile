@@ -1,1 +1,306 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#081321"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><title>YFR MOBILE</title><style> *{box-sizing:border-box}body{margin:0;background:#081321;color:#e5f3ff;font:16px system-ui;padding:24px 18px 100px}header{border-bottom:1px solid #25405b;padding-bottom:20px}h1{font-size:32px;color:#72dfff;margin:0;letter-spacing:3px}small,p{color:#9bb0c6}section{background:#102237;border:1px solid #25405b;border-radius:18px;padding:18px;margin:14px 0}h2{font-size:18px;margin:0 0 12px}button{font:inherit;color:#e5f3ff;background:#173550;border:1px solid #345778;border-radius:12px;padding:12px;cursor:pointer}nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}nav button{flex:1}strong{color:#72dfff}textarea{width:100%;background:#081321;color:white;border:1px solid #345778;border-radius:10px;padding:12px;font:inherit}li{margin:10px 0;overflow-wrap:anywhere}</style><header><h1 dir="ltr">YFR AI</h1><small>Autonomous Engineering Platform · V0.1</small></header><section><strong>وضع تجريبي محلي</strong><p>الخادم غير متصل — لا توجد أوامر فعلية أو بيانات أجهزة حقيقية.</p></section><nav><button data-tab="home">الرئيسية</button><button data-tab="tasks">المهام</button><button data-tab="logs">السجل</button></nav><main id="home"><section><h2>مركز القيادة</h2><p>حواسيب متصلة: —</p><p>أجهزة متصلة: —</p><p>موافقات فعلية: —</p></section><section><h2>الوحدات الهندسية</h2><p>YFR CORE · DIAGNOSTICS · LIBRARY · APPLE · RECOVERY</p><small>بانتظار الربط بالخادم</small></section></main><main id="tasks" hidden><section><h2>مسودة مهمة محلية</h2><textarea id="task" rows="4" maxlength="1000" placeholder="اكتب هدف المهمة دون بيانات شخصية"></textarea><button id="save">حفظ المسودة</button><p id="status" role="status"></p></section><section><h2>المسودات</h2><ul id="items"></ul></section></main><main id="logs" hidden><section><h2>سجل المسودات المحلي</h2><ul id="events"></ul><button id="clear">مسح المسودات والسجل</button></section></main><script>let data=[];try{data=JSON.parse(localStorage.getItem('yfr-drafts')||'[]');if(!Array.isArray(data))data=[]}catch{};function render(){for(const id of ['items','events']){const el=document.getElementById(id);el.replaceChildren();for(const d of data){const li=document.createElement('li');li.textContent=id==='items'?d.text+' — غير مرسلة':d.time+' — حفظ مسودة';el.append(li)}}}document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==b.dataset.tab));document.getElementById('save').onclick=()=>{const t=document.getElementById('task');if(!t.value.trim())return;const next=[...data,{text:t.value.trim(),time:new Date().toLocaleString()}];try{localStorage.setItem('yfr-drafts',JSON.stringify(next));data=next;t.value='';document.getElementById('status').textContent='حُفظت محلياً، لم تُرسل.';render()}catch{document.getElementById('status').textContent='تعذر الحفظ'}};document.getElementById('clear').onclick=()=>{if(confirm('مسح المسودات المحلية؟')){localStorage.removeItem('yfr-drafts');data=[];render()}};render();if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});</script></html>
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#081321">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<title>YFR AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#081321;color:#e5f3ff;font:16px system-ui;padding:24px 16px 100px;padding-top:max(24px,env(safe-area-inset-top))}
+header{border-bottom:1px solid #25405b;padding-bottom:20px}
+h1{font-size:36px;color:#72dfff;margin:0;letter-spacing:5px}
+h2{font-size:19px;margin:0 0 14px}
+small,p{color:#9bb0c6;line-height:1.7}
+section{background:#102237;border:1px solid #25405b;border-radius:18px;padding:18px;margin:14px 0}
+button,input,textarea,select{font:inherit}
+button{color:#e5f3ff;background:#173550;border:1px solid #345778;border-radius:12px;padding:13px;cursor:pointer}
+button.active{border-color:#72dfff;color:#72dfff;background:#193e56}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+strong{color:#72dfff}
+textarea,input,select{width:100%;background:#081321;color:white;border:1px solid #345778;border-radius:10px;padding:12px;margin-bottom:12px}
+li{margin:12px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#0b192a;border:1px solid #25405b;border-radius:14px;padding:14px}
+.tile b{display:block;color:#72dfff;font-size:24px}
+.offline{color:#ffbd69}
+.agent{padding:12px 0;border-bottom:1px solid #25405b}
+.agent small{display:block}
+[hidden]{display:none!important}
+footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<header>
+<h1 dir="ltr">YFR AI</h1>
+<small>Autonomous Engineering Platform</small>
+<p>COMMAND CENTER · V0.2</p>
+</header>
+
+<section>
+<strong class="offline">● الخادم غير متصل</strong>
+<p>الوضع المحلي التجريبي — لا يتم تنفيذ أوامر فعلية.</p>
+</section>
+
+<nav>
+<button data-tab="home" class="active">الرئيسية</button>
+<button data-tab="chat">المحادثة</button>
+<button data-tab="agents">الوكلاء</button>
+<button data-tab="devices">الأجهزة</button>
+<button data-tab="tasks">المهام</button>
+<button data-tab="approvals">الموافقات</button>
+<button data-tab="terminal">الطرفية</button>
+<button data-tab="library">المكتبة</button>
+<button data-tab="settings">الإعدادات</button>
+<button data-tab="logs">السجل</button>
+</nav>
+
+<main id="home">
+<section>
+<h2>مركز القيادة الهندسية</h2>
+<div class="grid">
+<div class="tile"><b>—</b>الحواسيب</div>
+<div class="tile"><b>—</b>الأجهزة</div>
+<div class="tile"><b id="taskCount">0</b>المسودات</div>
+<div class="tile"><b>—</b>الوكلاء النشطون</div>
+</div>
+</section>
+<section>
+<h2>محركات الذكاء الاصطناعي</h2>
+<p>OpenAI GPT — غير متصل</p>
+<p>Google Gemini — غير متصل</p>
+<p>Anthropic Claude — غير متصل</p>
+<p>Local AI — غير متصل</p>
+</section>
+</main>
+
+<main id="chat" hidden>
+<section>
+<h2>YFR AI CHAT</h2>
+<p>يمكنك إعداد طلب هندسي وحفظه كمسودة لحين ربط الخادم.</p>
+<textarea id="message" rows="5" maxlength="1000" placeholder="ماذا تريد من YFR AI؟"></textarea>
+<button id="send">حفظ الطلب محلياً</button>
+<p id="chatStatus" role="status"></p>
+</section>
+</main>
+
+<main id="agents" hidden>
+<section>
+<h2>مركز الوكلاء الهندسيين</h2>
+<p>الأدوار المخططة — لم يتم تشغيل الوكلاء بعد.</p>
+<div id="agentList"></div>
+</section>
+</main>
+
+<main id="devices" hidden>
+<section>
+<h2>مركز الأجهزة</h2>
+<p>بانتظار الاتصال بحواسيب الصيانة.</p>
+<p>Android · Apple · Amazon · Windows · Linux · Electronics</p>
+<button data-tab="settings">إعداد الاتصال</button>
+</section>
+</main>
+
+<main id="tasks" hidden>
+<section>
+<h2>إنشاء مهمة هندسية</h2>
+<textarea id="task" rows="4" maxlength="1000" placeholder="اكتب هدف المهمة دون بيانات شخصية"></textarea>
+<button id="save">حفظ المسودة</button>
+<p id="status" role="status"></p>
+</section>
+<section>
+<h2>المسودات المحفوظة</h2>
+<ul id="items"></ul>
+</section>
+</main>
+
+<main id="approvals" hidden>
+<section>
+<h2>مركز الموافقات</h2>
+<p>لا يمكن جلب الموافقات دون اتصال بالخادم.</p>
+<p>L0 — قراءة وتشخيص</p>
+<p>L1 — عمليات معتمدة</p>
+<p>L2 — عمليات حساسة</p>
+<p>L3 — تجارب عالية المخاطر</p>
+</section>
+</main>
+
+<main id="terminal" hidden>
+<section>
+<h2>YFR SMART TERMINAL</h2>
+<p>الخادم غير متصل.</p>
+<div class="tile" dir="ltr">
+YFR CORE: OFFLINE<br>
+EXECUTION: DISABLED<br>
+WAITING FOR SERVER...
+</div>
+</section>
+</main>
+
+<main id="library" hidden>
+<section>
+<h2>YFR MASTER LIBRARY</h2>
+<p>المكتبة الهندسية المركزية</p>
+<p>الأنظمة والفيرموير</p>
+<p>الأدوات والبرمجيات</p>
+<p>المشاريع السابقة</p>
+<p>الحلول المعتمدة</p>
+<p>النسخ الاحتياطية</p>
+<small>بانتظار الربط بالمكتبة الفعلية.</small>
+</section>
+</main>
+
+<main id="settings" hidden>
+<section>
+<h2>إعدادات الخادم المركزي</h2>
+<input id="server" type="url" placeholder="https://server.example.com" dir="ltr">
+<button id="saveServer">حفظ عنوان الخادم</button>
+<p id="serverStatus" role="status"></p>
+<small>حفظ العنوان لا يعني نجاح الاتصال. المصادقة والربط الفعلي غير منفذين بعد.</small>
+</section>
+<section>
+<h2>مركز الأمان</h2>
+<p>تنفيذ الأوامر: معطل</p>
+<p>المصادقة: غير مفعلة بعد</p>
+<p>مفاتيح API: لا تخزن داخل التطبيق</p>
+</section>
+</main>
+
+<main id="logs" hidden>
+<section>
+<h2>سجل المسودات المحلي</h2>
+<ul id="events"></ul>
+<button id="clear">مسح المسودات والسجل</button>
+</section>
+</main>
+
+<footer>YFR AI · V0.2 · DEVELOPMENT BUILD</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let data=[];
+let storageOK=true;
+try{
+ data=JSON.parse(localStorage.getItem('yfr-drafts')||'[]');
+ if(!Array.isArray(data))throw Error();
+}catch{
+ data=[];
+ storageOK=false;
+}
+
+function render(){
+ $('taskCount').textContent=data.length;
+ for(const id of ['items','events']){
+  const el=$(id);
+  el.replaceChildren();
+  for(const d of data){
+   const li=document.createElement('li');
+   li.textContent=id==='items'
+   ?d.text+' — غير مرسلة'
+   :d.time+' — حفظ مسودة';
+   el.append(li);
+  }
+ }
+}
+
+document.querySelectorAll('[data-tab]').forEach(b=>{
+ b.onclick=()=>{
+  document.querySelectorAll('main').forEach(m=>{
+   m.hidden=m.id!==b.dataset.tab;
+  });
+  document.querySelectorAll('nav button').forEach(n=>{
+   n.classList.toggle('active',n.dataset.tab===b.dataset.tab);
+  });
+ };
+});
+
+function saveDraft(input,status){
+ const t=$(input);
+ if(!storageOK){
+  $(status).textContent='تعذر قراءة البيانات السابقة؛ لم يتم تعديلها.';
+  return;
+ }
+ if(!t.value.trim()){
+  $(status).textContent='اكتب المهمة أولاً.';
+  return;
+ }
+ const next=[...data,{
+  text:t.value.trim(),
+  time:new Date().toLocaleString()
+ }];
+ try{
+  localStorage.setItem('yfr-drafts',JSON.stringify(next));
+  data=next;
+  t.value='';
+  $(status).textContent='حُفظت محلياً، لم تُرسل.';
+  render();
+ }catch{
+  $(status).textContent='تعذر الحفظ.';
+ }
+}
+
+$('save').onclick=()=>saveDraft('task','status');
+$('send').onclick=()=>saveDraft('message','chatStatus');
+
+$('clear').onclick=()=>{
+ if(confirm('هل تريد مسح جميع المسودات المحلية؟')){
+  try{
+   localStorage.removeItem('yfr-drafts');
+   data=[];
+   storageOK=true;
+   render();
+  }catch{
+   alert('تعذر المسح');
+  }
+ }
+};
+
+const agents=[
+'Director','Detector','Diagnostics','Research',
+'Programming','Audit','Execution','Analysis',
+'Recovery','Risk Management','Librarian',
+'Development','Security','Quality Control',
+'Production','Resource Management',
+'Reverse Engineering','Firmware Engineering',
+'Boot Engineering','Protocol Engineering',
+'Bridge Engineering','Security Research',
+'Hardware Engineering','Kernel Engineering'
+];
+
+agents.forEach(name=>{
+ const row=document.createElement('div');
+ row.className='agent';
+ const title=document.createElement('strong');
+ title.textContent=name;
+ const status=document.createElement('small');
+ status.textContent='غير متصل — دور مخطط';
+ row.append(title,status);
+ $('agentList').append(row);
+});
+
+try{
+ $('server').value=localStorage.getItem('yfr-server')||'';
+}catch{}
+
+$('saveServer').onclick=()=>{
+ try{
+  const url=new URL($('server').value.trim());
+  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error();
+  localStorage.setItem('yfr-server',url.href);
+  $('serverStatus').textContent='تم حفظ العنوان فقط. لم يتم الاتصال.';
+ }catch{
+  $('serverStatus').textContent='أدخل عنوان HTTPS صالحاً دون بيانات دخول.';
+ }
+};
+
+render();
+if('serviceWorker'in navigator){
+ navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
