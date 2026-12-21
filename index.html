@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -11,25 +10,29 @@
 <title>YFR AI</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#081321;color:#e5f3ff;font:16px system-ui;padding:24px 16px 100px;padding-top:max(24px,env(safe-area-inset-top))}
-header{border-bottom:1px solid #25405b;padding-bottom:20px}
+body{margin:0;background:#081321;color:#e5f3ff;font:16px system-ui;padding:24px 16px 90px;padding-top:max(24px,env(safe-area-inset-top))}
+header{border-bottom:1px solid #25405b;padding-bottom:16px}
 h1{font-size:36px;color:#72dfff;margin:0;letter-spacing:5px}
 h2{font-size:19px;margin:0 0 14px}
-small,p{color:#9bb0c6;line-height:1.7}
+p,small{color:#9bb0c6;line-height:1.7}
 section{background:#102237;border:1px solid #25405b;border-radius:18px;padding:18px;margin:14px 0}
 button,input,textarea,select{font:inherit}
-button{color:#e5f3ff;background:#173550;border:1px solid #345778;border-radius:12px;padding:13px;cursor:pointer}
-button.active{border-color:#72dfff;color:#72dfff;background:#193e56}
-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:18px}
+button{color:#e5f3ff;background:#173550;border:1px solid #345778;border-radius:12px;padding:12px;cursor:pointer;margin-bottom:5px}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.active{border-color:#72dfff;color:#72dfff}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
 strong{color:#72dfff}
 textarea,input,select{width:100%;background:#081321;color:white;border:1px solid #345778;border-radius:10px;padding:12px;margin-bottom:12px}
-li{margin:12px 0;overflow-wrap:anywhere}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:#0b192a;border:1px solid #25405b;border-radius:14px;padding:14px}
+.tile{background:#0b192a;border:1px solid #25405b;border-radius:14px;padding:14px;overflow-wrap:anywhere}
 .tile b{display:block;color:#72dfff;font-size:24px}
 .offline{color:#ffbd69}
+.online{color:#68e6a5}
+.danger{background:#501e2c;border-color:#a74b60}
 .agent{padding:12px 0;border-bottom:1px solid #25405b}
 .agent small{display:block}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#050d17;padding:14px;border-radius:12px;color:#8ce5bb;max-height:420px;overflow:auto}
+li{margin:12px 0;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 </style>
@@ -38,228 +41,191 @@ footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 <header>
 <h1 dir="ltr">YFR AI</h1>
 <small>Autonomous Engineering Platform</small>
-<p>COMMAND CENTER · V0.2</p>
+<p>COMMAND CENTER · V0.3</p>
 </header>
 
 <section>
-<strong class="offline">● الخادم غير متصل</strong>
-<p>الوضع المحلي التجريبي — لا يتم تنفيذ أوامر فعلية.</p>
+<strong id="connection" class="offline">● غير متصل</strong>
+<p id="connectionInfo">بانتظار إعداد YFR CORE</p>
+<button id="refresh" disabled>تحديث الحالة</button>
+<button id="logout" disabled>قطع الجلسة</button>
 </section>
 
-<nav>
-<button data-tab="home" class="active">الرئيسية</button>
-<button data-tab="chat">المحادثة</button>
-<button data-tab="agents">الوكلاء</button>
-<button data-tab="devices">الأجهزة</button>
-<button data-tab="tasks">المهام</button>
-<button data-tab="approvals">الموافقات</button>
-<button data-tab="terminal">الطرفية</button>
-<button data-tab="library">المكتبة</button>
-<button data-tab="settings">الإعدادات</button>
-<button data-tab="logs">السجل</button>
-</nav>
+<nav id="nav"></nav>
 
 <main id="home">
 <section>
 <h2>مركز القيادة الهندسية</h2>
 <div class="grid">
-<div class="tile"><b>—</b>الحواسيب</div>
-<div class="tile"><b>—</b>الأجهزة</div>
-<div class="tile"><b id="taskCount">0</b>المسودات</div>
-<div class="tile"><b>—</b>الوكلاء النشطون</div>
+<div class="tile"><b id="pcCount">—</b>الحواسيب</div>
+<div class="tile"><b id="deviceCount">—</b>الأجهزة</div>
+<div class="tile"><b id="draftCount">0</b>المسودات</div>
+<div class="tile"><b id="agentCount">—</b>الوكلاء النشطون</div>
 </div>
 </section>
 <section>
+<h2>حالة العمليات</h2>
+<p id="operationState">لا توجد جلسة متصلة.</p>
+<button id="stop" class="danger" disabled>طلب إيقاف العمليات</button>
+</section>
+<section>
 <h2>محركات الذكاء الاصطناعي</h2>
-<p>OpenAI GPT — غير متصل</p>
-<p>Google Gemini — غير متصل</p>
-<p>Anthropic Claude — غير متصل</p>
-<p>Local AI — غير متصل</p>
+<div id="models">بانتظار الخادم</div>
 </section>
 </main>
 
 <main id="chat" hidden>
 <section>
 <h2>YFR AI CHAT</h2>
-<p>يمكنك إعداد طلب هندسي وحفظه كمسودة لحين ربط الخادم.</p>
-<textarea id="message" rows="5" maxlength="1000" placeholder="ماذا تريد من YFR AI؟"></textarea>
-<button id="send">حفظ الطلب محلياً</button>
+<textarea id="message" rows="5" maxlength="4000" placeholder="اكتب الهدف الهندسي"></textarea>
+<button id="send" disabled>إرسال إلى YFR CORE</button>
+<button id="saveChat">حفظ مسودة</button>
 <p id="chatStatus" role="status"></p>
+<pre id="reply" dir="auto">WAITING FOR SERVER</pre>
 </section>
 </main>
 
 <main id="agents" hidden>
 <section>
-<h2>مركز الوكلاء الهندسيين</h2>
-<p>الأدوار المخططة — لم يتم تشغيل الوكلاء بعد.</p>
+<h2>الوكلاء الهندسيون</h2>
 <div id="agentList"></div>
 </section>
 </main>
 
 <main id="devices" hidden>
 <section>
-<h2>مركز الأجهزة</h2>
-<p>بانتظار الاتصال بحواسيب الصيانة.</p>
-<p>Android · Apple · Amazon · Windows · Linux · Electronics</p>
-<button data-tab="settings">إعداد الاتصال</button>
+<h2>الحواسيب المتصلة</h2>
+<div id="computers">غير متصل</div>
+</section>
+<section>
+<h2>الأجهزة المرتبطة</h2>
+<div id="devicesList">غير متصل</div>
 </section>
 </main>
 
 <main id="tasks" hidden>
 <section>
 <h2>إنشاء مهمة هندسية</h2>
-<textarea id="task" rows="4" maxlength="1000" placeholder="اكتب هدف المهمة دون بيانات شخصية"></textarea>
+<textarea id="task" rows="4" maxlength="4000" placeholder="حدد الهدف الهندسي"></textarea>
+<label for="target">الحاسوب المستهدف</label>
+<select id="target">
+<option value="">اختر الحاسوب</option>
+</select>
+<button id="submitTask" disabled>إرسال المهمة</button>
 <button id="save">حفظ المسودة</button>
 <p id="status" role="status"></p>
 </section>
 <section>
-<h2>المسودات المحفوظة</h2>
+<h2>مهام الخادم</h2>
+<div id="remoteTasks">غير متصل</div>
+</section>
+<section>
+<h2>المسودات المحلية</h2>
 <ul id="items"></ul>
 </section>
 </main>
 
 <main id="approvals" hidden>
 <section>
-<h2>مركز الموافقات</h2>
-<p>لا يمكن جلب الموافقات دون اتصال بالخادم.</p>
+<h2>الموافقات الهندسية</h2>
 <p>L0 — قراءة وتشخيص</p>
 <p>L1 — عمليات معتمدة</p>
 <p>L2 — عمليات حساسة</p>
 <p>L3 — تجارب عالية المخاطر</p>
+<div id="approvalList">غير متصل</div>
+<p id="approvalStatus"></p>
 </section>
 </main>
 
 <main id="terminal" hidden>
 <section>
 <h2>YFR SMART TERMINAL</h2>
-<p>الخادم غير متصل.</p>
-<div class="tile" dir="ltr">
-YFR CORE: OFFLINE<br>
-EXECUTION: DISABLED<br>
-WAITING FOR SERVER...
-</div>
+<p>عرض نتائج التنفيذ الواردة من الخادم فقط.</p>
+<pre id="terminalOutput" dir="ltr">YFR CORE: OFFLINE</pre>
 </section>
 </main>
 
 <main id="library" hidden>
 <section>
 <h2>YFR MASTER LIBRARY</h2>
-<p>المكتبة الهندسية المركزية</p>
-<p>الأنظمة والفيرموير</p>
-<p>الأدوات والبرمجيات</p>
-<p>المشاريع السابقة</p>
-<p>الحلول المعتمدة</p>
-<p>النسخ الاحتياطية</p>
-<small>بانتظار الربط بالمكتبة الفعلية.</small>
+<p>الأنظمة والفيرموير والأدوات والمشاريع والحلول المعتمدة والنسخ الاحتياطية.</p>
+<div id="libraryList">بانتظار الخادم</div>
 </section>
 </main>
 
 <main id="settings" hidden>
 <section>
-<h2>إعدادات الخادم المركزي</h2>
-<input id="server" type="url" placeholder="https://server.example.com" dir="ltr">
-<button id="saveServer">حفظ عنوان الخادم</button>
+<h2>إعداد الخادم المركزي</h2>
+<label for="server">عنوان HTTPS الخاص بالخادم</label>
+<input id="server" type="url" dir="ltr" placeholder="https://yfr-core.example.ts.net">
+<button id="saveServer">حفظ العنوان</button>
+<label for="token">رمز جلسة الوصول الصادر من الخادم</label>
+<input id="token" type="password" autocomplete="off" placeholder="Access token">
+<button id="connect">اتصال ومصادقة</button>
 <p id="serverStatus" role="status"></p>
-<small>حفظ العنوان لا يعني نجاح الاتصال. المصادقة والربط الفعلي غير منفذين بعد.</small>
+<small>رمز الوصول يبقى في ذاكرة الجلسة ولا يحفظ في GitHub أو التخزين المحلي.</small>
 </section>
 <section>
 <h2>مركز الأمان</h2>
-<p>تنفيذ الأوامر: معطل</p>
-<p>المصادقة: غير مفعلة بعد</p>
-<p>مفاتيح API: لا تخزن داخل التطبيق</p>
+<p>HTTPS REQUIRED</p>
+<p>SERVER AUTHORIZATION REQUIRED</p>
+<p>NO PUBLIC API KEYS</p>
+<p>NO DIRECT SHELL EXECUTION</p>
 </section>
 </main>
 
 <main id="logs" hidden>
 <section>
-<h2>سجل المسودات المحلي</h2>
+<h2>سجل الخادم</h2>
+<div id="remoteLogs">غير متصل</div>
+</section>
+<section>
+<h2>السجل المحلي</h2>
 <ul id="events"></ul>
-<button id="clear">مسح المسودات والسجل</button>
+<button id="clear">مسح المسودات المحلية</button>
 </section>
 </main>
 
-<footer>YFR AI · V0.2 · DEVELOPMENT BUILD</footer>
+<footer>YFR AI · V0.3 · CORE READY CLIENT</footer>
 
 <script>
+'use strict';
+
 const $=id=>document.getElementById(id);
-let data=[];
-let storageOK=true;
-try{
- data=JSON.parse(localStorage.getItem('yfr-drafts')||'[]');
- if(!Array.isArray(data))throw Error();
-}catch{
- data=[];
- storageOK=false;
+const tabs=[
+['home','الرئيسية'],['chat','المحادثة'],
+['agents','الوكلاء'],['devices','الأجهزة'],
+['tasks','المهام'],['approvals','الموافقات'],
+['terminal','الطرفية'],['library','المكتبة'],
+['settings','الإعدادات'],['logs','السجل']
+];
+
+function showTab(id){
+ document.querySelectorAll('main').forEach(m=>m.hidden=m.id!==id);
+ document.querySelectorAll('#nav button').forEach(b=>{
+  b.classList.toggle('active',b.dataset.tab===id);
+ });
 }
 
-function render(){
- $('taskCount').textContent=data.length;
- for(const id of ['items','events']){
-  const el=$(id);
-  el.replaceChildren();
-  for(const d of data){
-   const li=document.createElement('li');
-   li.textContent=id==='items'
-   ?d.text+' — غير مرسلة'
-   :d.time+' — حفظ مسودة';
-   el.append(li);
-  }
- }
-}
-
-document.querySelectorAll('[data-tab]').forEach(b=>{
- b.onclick=()=>{
-  document.querySelectorAll('main').forEach(m=>{
-   m.hidden=m.id!==b.dataset.tab;
-  });
-  document.querySelectorAll('nav button').forEach(n=>{
-   n.classList.toggle('active',n.dataset.tab===b.dataset.tab);
-  });
- };
+tabs.forEach(([id,label])=>{
+ const b=document.createElement('button');
+ b.textContent=label;
+ b.dataset.tab=id;
+ b.onclick=()=>showTab(id);
+ $('nav').append(b);
 });
+showTab('home');
 
-function saveDraft(input,status){
- const t=$(input);
- if(!storageOK){
-  $(status).textContent='تعذر قراءة البيانات السابقة؛ لم يتم تعديلها.';
-  return;
- }
- if(!t.value.trim()){
-  $(status).textContent='اكتب المهمة أولاً.';
-  return;
- }
- const next=[...data,{
-  text:t.value.trim(),
-  time:new Date().toLocaleString()
- }];
- try{
-  localStorage.setItem('yfr-drafts',JSON.stringify(next));
-  data=next;
-  t.value='';
-  $(status).textContent='حُفظت محلياً، لم تُرسل.';
-  render();
- }catch{
-  $(status).textContent='تعذر الحفظ.';
- }
-}
+let drafts=[];
+let storageOK=true;
+let base='';
+let token='';
+let connected=false;
+let generation=0;
+let refreshing=false;
+let busy=false;
 
-$('save').onclick=()=>saveDraft('task','status');
-$('send').onclick=()=>saveDraft('message','chatStatus');
-
-$('clear').onclick=()=>{
- if(confirm('هل تريد مسح جميع المسودات المحلية؟')){
-  try{
-   localStorage.removeItem('yfr-drafts');
-   data=[];
-   storageOK=true;
-   render();
-  }catch{
-   alert('تعذر المسح');
-  }
- }
-};
-
-const agents=[
+const roles=[
 'Director','Detector','Diagnostics','Research',
 'Programming','Audit','Execution','Analysis',
 'Recovery','Risk Management','Librarian',
@@ -271,33 +237,348 @@ const agents=[
 'Hardware Engineering','Kernel Engineering'
 ];
 
-agents.forEach(name=>{
- const row=document.createElement('div');
- row.className='agent';
- const title=document.createElement('strong');
- title.textContent=name;
- const status=document.createElement('small');
- status.textContent='غير متصل — دور مخطط';
- row.append(title,status);
- $('agentList').append(row);
-});
+try{
+ drafts=JSON.parse(localStorage.getItem('yfr-drafts')||'[]');
+ if(!Array.isArray(drafts))throw Error();
+}catch{
+ drafts=[];
+ storageOK=false;
+}
+
+function renderDrafts(){
+ $('draftCount').textContent=drafts.length;
+ for(const id of ['items','events']){
+  $(id).replaceChildren();
+  drafts.forEach(d=>{
+   const li=document.createElement('li');
+   li.textContent=id==='items'
+   ?String(d.text)+' — مسودة'
+   :String(d.time)+' — حفظ محلي';
+   $(id).append(li);
+  });
+ }
+}
+
+function saveDraft(input,status){
+ const text=$(input).value.trim();
+ if(!text){
+  $(status).textContent='اكتب المهمة أولاً';
+  return;
+ }
+ if(!storageOK){
+  $(status).textContent='تعذر قراءة المسودات السابقة؛ لم يتم تعديلها.';
+  return;
+ }
+ try{
+  const next=[...drafts,{text,time:new Date().toLocaleString()}];
+  localStorage.setItem('yfr-drafts',JSON.stringify(next));
+  drafts=next;
+  $(input).value='';
+  $(status).textContent='تم الحفظ محلياً';
+  renderDrafts();
+ }catch{
+  $(status).textContent='تعذر الحفظ';
+ }
+}
+
+$('save').onclick=()=>saveDraft('task','status');
+$('saveChat').onclick=()=>saveDraft('message','chatStatus');
+
+$('clear').onclick=()=>{
+ if(!confirm('مسح جميع المسودات المحلية؟'))return;
+ try{
+  localStorage.removeItem('yfr-drafts');
+  drafts=[];
+  storageOK=true;
+  renderDrafts();
+ }catch{alert('تعذر المسح');}
+};
+
+function renderAgents(active=[]){
+ $('agentList').replaceChildren();
+ roles.forEach(name=>{
+  const row=document.createElement('div');
+  row.className='agent';
+  const title=document.createElement('strong');
+  title.textContent=name;
+  const state=document.createElement('small');
+  const agent=active.find(a=>a.name===name);
+  state.textContent=agent?String(agent.status):'غير متصل';
+  row.append(title,state);
+  $('agentList').append(row);
+ });
+}
+
+function validateURL(value){
+ const u=new URL(value.trim());
+ if(u.protocol!=='https:'||u.username||u.password||
+ u.search||u.hash||u.pathname!=='/')throw Error();
+ return u.origin;
+}
 
 try{
  $('server').value=localStorage.getItem('yfr-server')||'';
 }catch{}
 
+function controls(){
+ for(const id of ['send','submitTask','stop','refresh']){
+  $(id).disabled=!connected||busy;
+ }
+ $('logout').disabled=!token;
+ $('connect').disabled=busy;
+}
+
+function setConnection(ok,message){
+ connected=ok;
+ $('connection').textContent=ok?'● الخادم متصل':'● الخادم غير متصل';
+ $('connection').className=ok?'online':'offline';
+ $('connectionInfo').textContent=message;
+ controls();
+}
+
+function resetRemote(){
+ for(const id of ['pcCount','deviceCount','agentCount']){
+  $(id).textContent='—';
+ }
+ for(const id of ['computers','devicesList','remoteTasks',
+ 'approvalList','libraryList','remoteLogs','models']){
+  $(id).textContent='غير متصل';
+ }
+ $('terminalOutput').textContent='YFR CORE: OFFLINE';
+ $('operationState').textContent='لا توجد جلسة متصلة.';
+ $('target').replaceChildren(new Option('اختر الحاسوب',''));
+ renderAgents();
+}
+
+function disconnect(message){
+ generation++;
+ token='';
+ $('token').value='';
+ setConnection(false,message);
+ resetRemote();
+}
+
+$('logout').onclick=()=>disconnect('تم قطع الجلسة المحلية');
+
 $('saveServer').onclick=()=>{
  try{
-  const url=new URL($('server').value.trim());
-  if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash)throw Error();
-  localStorage.setItem('yfr-server',url.href);
-  $('serverStatus').textContent='تم حفظ العنوان فقط. لم يتم الاتصال.';
+  const address=validateURL($('server').value);
+  disconnect('تم تغيير إعداد الخادم');
+  base=address;
+  localStorage.setItem('yfr-server',address);
+  $('serverStatus').textContent='تم حفظ العنوان';
  }catch{
-  $('serverStatus').textContent='أدخل عنوان HTTPS صالحاً دون بيانات دخول.';
+  $('serverStatus').textContent='أدخل عنوان HTTPS صالحاً دون مسار أو بيانات دخول';
  }
 };
 
-render();
+async function api(path,method='GET',body){
+ if(!base||!token)throw Error('لا توجد جلسة');
+ const g=generation;
+ const headers={
+  'Accept':'application/json',
+  'Authorization':'Bearer '+token
+ };
+ if(body!==undefined)headers['Content-Type']='application/json';
+
+ const response=await fetch(base+'/api/v1'+path,{
+  method,headers,
+  body:body===undefined?undefined:JSON.stringify(body),
+  cache:'no-store',
+  credentials:'omit',
+  redirect:'error',
+  signal:AbortSignal.timeout(15000)
+ });
+
+ if(g!==generation)throw Error('انتهت الجلسة');
+ if(response.status===401||response.status===403){
+  disconnect('رفض الخادم المصادقة أو الصلاحية');
+  throw Error('الوصول غير مصرح');
+ }
+ if(!response.ok)throw Error('HTTP '+response.status);
+ return response.json();
+}
+
+function list(id,items,formatter){
+ const el=$(id);
+ el.replaceChildren();
+ if(!items.length){
+  el.textContent='لا توجد بيانات';
+  return;
+ }
+ items.forEach(item=>{
+  const row=document.createElement('div');
+  row.className='agent';
+  row.textContent=formatter(item);
+  el.append(row);
+ });
+}
+
+function array(value){
+ return Array.isArray(value)?value:[];
+}
+
+function renderState(s){
+ const computers=array(s.computers);
+ const devices=array(s.devices);
+ const agents=array(s.agents);
+ $('pcCount').textContent=computers.length;
+ $('deviceCount').textContent=devices.length;
+ $('agentCount').textContent=agents.filter(a=>a.status==='active').length;
+ $('operationState').textContent=String(s.operation_status||'غير محدد');
+
+ list('computers',computers,c=>c.name+' — '+c.status);
+ list('devicesList',devices,d=>d.model+' — '+d.status);
+ list('remoteTasks',array(s.tasks),t=>t.title+' — '+t.status);
+ list('libraryList',array(s.library),x=>x.name);
+ list('remoteLogs',array(s.logs),x=>x.time+' — '+x.message);
+ list('models',array(s.models),x=>x.name+' — '+x.status);
+ $('terminalOutput').textContent=String(s.terminal||'لا توجد نتائج');
+ renderAgents(agents);
+
+ const previous=$('target').value;
+ $('target').replaceChildren(new Option('اختر الحاسوب',''));
+ computers.filter(c=>c.status==='online').forEach(c=>{
+  $('target').add(new Option(String(c.name),String(c.id)));
+ });
+ if([...$('target').options].some(o=>o.value===previous)){
+  $('target').value=previous;
+ }
+
+ $('approvalList').replaceChildren();
+ const approvals=array(s.approvals);
+ if(!approvals.length)$('approvalList').textContent='لا توجد موافقات معلقة';
+
+ approvals.forEach(a=>{
+  const row=document.createElement('section');
+  const title=document.createElement('strong');
+  title.textContent=String(a.title);
+  const info=document.createElement('p');
+  info.textContent='المخاطر: '+String(a.risk)+' — '+String(a.description);
+  const yes=document.createElement('button');
+  yes.textContent='موافقة';
+  yes.onclick=()=>decide(a,'approve');
+  const no=document.createElement('button');
+  no.textContent='رفض';
+  no.onclick=()=>decide(a,'reject');
+  row.append(title,info,yes,no);
+  $('approvalList').append(row);
+ });
+}
+
+async function refresh(){
+ if(!token||refreshing)return;
+ refreshing=true;
+ const g=generation;
+ try{
+  const state=await api('/state');
+  if(g!==generation)return;
+  if(state.service!=='YFR_CORE'||state.api_version!==1||
+     state.authenticated!==true)throw Error('خادم غير متوافق');
+  renderState(state);
+  setConnection(true,'آخر تحديث: '+new Date().toLocaleTimeString());
+ }catch(e){
+  if(g===generation){
+   setConnection(false,e.message);
+   resetRemote();
+  }
+ }finally{refreshing=false;}
+}
+
+$('connect').onclick=async()=>{
+ if(busy)return;
+ const entered=$('token').value.trim();
+ try{
+  base=validateURL($('server').value);
+  if(!entered)throw Error('أدخل رمز الوصول');
+  generation++;
+  token=entered;
+  $('token').value='';
+  localStorage.setItem('yfr-server',base);
+  busy=true;
+  setConnection(false,'جارٍ التحقق من الخادم');
+  await refresh();
+  $('serverStatus').textContent=connected
+   ?'تم الاتصال والمصادقة'
+   :'لم ينجح الاتصال؛ تحقق من الخادم والرمز';
+ }catch(e){
+  $('serverStatus').textContent=e.message;
+ }finally{
+  busy=false;
+  controls();
+ }
+};
+
+$('refresh').onclick=refresh;
+
+async function action(path,body,status){
+ if(!connected||busy)return null;
+ busy=true;
+ controls();
+ try{
+  const result=await api(path,'POST',body);
+  if(result.accepted!==true)throw Error('لم يؤكد الخادم قبول الطلب');
+  $(status).textContent='أكد الخادم قبول الطلب';
+  await refresh();
+  return result;
+ }catch(e){
+  $(status).textContent='لم يتأكد قبول الطلب: '+e.message;
+  return null;
+ }finally{
+  busy=false;
+  controls();
+ }
+}
+
+$('send').onclick=async()=>{
+ const text=$('message').value.trim();
+ if(!text)return;
+ const result=await action('/chat',{message:text},'chatStatus');
+ if(result){
+  $('reply').textContent=String(result.reply||'تم قبول الطلب');
+  $('message').value='';
+ }
+};
+
+$('submitTask').onclick=async()=>{
+ const goal=$('task').value.trim();
+ const computer_id=$('target').value;
+ if(!goal||!computer_id){
+  $('status').textContent='حدد الهدف والحاسوب أولاً';
+  return;
+ }
+ const result=await action('/tasks',{
+  goal,computer_id,request_id:crypto.randomUUID()
+ },'status');
+ if(result)$('task').value='';
+};
+
+async function decide(a,decision){
+ if(!connected||busy)return;
+ if(!confirm((decision==='approve'?'الموافقة على: ':'رفض: ')+
+ String(a.title)+'؟'))return;
+ await action('/approvals/'+encodeURIComponent(a.id),{
+  decision,revision:a.revision
+ },'approvalStatus');
+}
+
+$('stop').onclick=async()=>{
+ if(!confirm('إرسال طلب إيقاف العمليات النشطة؟'))return;
+ await action('/emergency-stop',{},'operationState');
+};
+
+setInterval(()=>{
+ if(token&&!document.hidden&&!busy)refresh();
+},10000);
+
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden&&token&&!busy)refresh();
+});
+
+renderDrafts();
+renderAgents();
+controls();
+
 if('serviceWorker'in navigator){
  navigator.serviceWorker.register('./sw.js').catch(()=>{});
 }
