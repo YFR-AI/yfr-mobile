@@ -41,7 +41,7 @@ footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 <header>
 <h1 dir="ltr">YFR AI</h1>
 <small>Autonomous Engineering Platform</small>
-<p>COMMAND CENTER · V0.3</p>
+<p>COMMAND CENTER · V0.4</p>
 </header>
 
 <section>
@@ -80,7 +80,12 @@ footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 <textarea id="message" rows="5" maxlength="4000" placeholder="اكتب الهدف الهندسي"></textarea>
 <button id="send" disabled>إرسال إلى YFR CORE</button>
 <button id="saveChat">حفظ مسودة</button>
+
+<button id="restoreChat">استرجاع آخر محادثة</button>
+<button id="loadChatHistory">سجل المحادثات</button>
 <p id="chatStatus" role="status"></p>
+<div id="chatHistory"></div>
+
 <pre id="reply" dir="auto">WAITING FOR SERVER</pre>
 </section>
 </main>
@@ -186,7 +191,7 @@ footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 </section>
 </main>
 
-<footer>YFR AI · V0.3 · CORE READY CLIENT</footer>
+<footer>YFR AI · V0.4 · CORE READY CLIENT</footer>
 
 <script>
 'use strict';
@@ -530,15 +535,209 @@ async function action(path,body,status){
  }
 }
 
+
+const CHAT_PENDING_KEY='yfr-chat-pending-v04';
+let chatWorking=false;
+
+function pendingChat(){
+ try{
+  const p=JSON.parse(localStorage.getItem(CHAT_PENDING_KEY));
+  return p && p.server===base ? p : null;
+ }catch{
+  return null;
+ }
+}
+
+function savePending(p){
+ localStorage.setItem(CHAT_PENDING_KEY,JSON.stringify(p));
+}
+
+function chatStatus(text){
+ $('chatStatus').textContent=text;
+}
+
+async function followChat(p){
+ if(chatWorking||!connected||!token)return;
+ chatWorking=true;
+ const session=generation;
+
+ try{
+  if(!p.id){
+   chatStatus('جاري إرسال الطلب...');
+   const r=await api('/chat/submit','POST',{
+    message:p.message,
+    request_id:p.request_id
+   });
+
+   if(r.accepted!==true||!r.id)
+    throw Error('لم يؤكد الخادم قبول الطلب');
+
+   p.id=r.id;
+   delete p.message;
+   savePending(p);
+   $('message').value='';
+  }
+
+  for(let i=0;i<120;i++){
+   if(!connected||generation!==session)return;
+
+   const r=await api(
+    '/chat/result/'+encodeURIComponent(p.id)
+   );
+
+   if(generation!==session)return;
+
+   if(r.status==='completed'){
+    const answer=r.reply||{};
+    $('reply').textContent=
+     String(answer.reply||'لا توجد إجابة')+
+     '\n\nMODEL: '+String(answer.model||'UNKNOWN')+
+     '\nVERIFIED: '+String(answer.verified===true);
+
+    chatStatus('اكتملت المعالجة');
+    localStorage.removeItem(CHAT_PENDING_KEY);
+    return;
+   }
+
+   if(['failed','interrupted'].includes(r.status)){
+    chatStatus('توقفت المعالجة: '+r.status);
+    localStorage.removeItem(CHAT_PENDING_KEY);
+    return;
+   }
+
+   chatStatus(
+    r.status==='queued'
+     ? 'الطلب في قائمة الانتظار...'
+     : 'YFR AI يعالج طلبك...'
+   );
+
+   await new Promise(resolve=>setTimeout(resolve,2000));
+  }
+
+  chatStatus('المعالجة مستمرة بالخادم');
+
+ }catch(e){
+  if(generation===session)
+   chatStatus('تعذر الاتصال مؤقتاً؛ الطلب محفوظ للاستعادة');
+ }finally{
+  chatWorking=false;
+ }
+}
+
 $('send').onclick=async()=>{
+ if(!connected||chatWorking)return;
+
+ const previous=pendingChat();
+
+ if(previous){
+  await followChat(previous);
+  return;
+ }
+
  const text=$('message').value.trim();
  if(!text)return;
- const result=await action('/chat',{message:text},'chatStatus');
- if(result){
-  $('reply').textContent=String(result.reply||'تم قبول الطلب');
-  $('message').value='';
+
+ const p={
+  server:base,
+  message:text,
+  request_id:crypto.randomUUID()
+ };
+
+ try{
+  savePending(p);
+  await followChat(p);
+ }catch(e){
+  chatStatus('تعذر حفظ الطلب محلياً');
  }
 };
+
+$('restoreChat').onclick=async()=>{
+ if(!connected)return;
+
+ const p=pendingChat();
+
+ if(p){
+  await followChat(p);
+  return;
+ }
+
+ try{
+  const h=await api('/chat/history');
+  const rows=Array.isArray(h.conversations)
+   ? h.conversations : [];
+
+  if(!rows.length){
+   chatStatus('لا توجد محادثات محفوظة');
+   return;
+  }
+
+  const latest=rows[0];
+
+  await showChatResult(latest.id);
+
+ }catch(e){
+  chatStatus('تعذر استرجاع المحادثة');
+ }
+};
+
+async function showChatResult(id){
+ const r=await api(
+  '/chat/result/'+encodeURIComponent(id)
+ );
+
+ const answer=r.reply||{};
+
+ $('reply').textContent=
+  String(r.message||'')+'\n\n'+
+  String(answer.reply||r.status)+
+  '\n\nMODEL: '+String(answer.model||'UNKNOWN');
+
+ chatStatus('حالة المحادثة: '+r.status);
+}
+
+$('loadChatHistory').onclick=async()=>{
+ if(!connected)return;
+
+ try{
+  const h=await api('/chat/history');
+  const rows=Array.isArray(h.conversations)
+   ? h.conversations : [];
+
+  const box=$('chatHistory');
+  box.replaceChildren();
+
+  for(const row of rows){
+   const b=document.createElement('button');
+
+   b.textContent=
+    String(row.message||'').slice(0,120)+
+    ' — '+String(row.status);
+
+   b.onclick=async()=>{
+    try{
+     await showChatResult(row.id);
+    }catch{
+     chatStatus('تعذر استرجاع الإجابة');
+    }
+   };
+
+   box.append(b);
+  }
+
+  if(!rows.length)
+   box.textContent='لا توجد محادثات';
+
+ }catch{
+  chatStatus('تعذر تحميل السجل');
+ }
+};
+
+setInterval(()=>{
+ if(!connected||chatWorking)return;
+ const p=pendingChat();
+ if(p)followChat(p);
+},5000);
+
 
 $('submitTask').onclick=async()=>{
  const goal=$('task').value.trim();
