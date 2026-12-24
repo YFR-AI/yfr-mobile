@@ -1,4 +1,4 @@
-const CACHE = 'yfr-mobile-v04';
+const CACHE = 'yfr-mobile-v041';
 
 self.addEventListener('install', e => {
   e.waitUntil(

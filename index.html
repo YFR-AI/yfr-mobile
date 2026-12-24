@@ -41,7 +41,7 @@ footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 <header>
 <h1 dir="ltr">YFR AI</h1>
 <small>Autonomous Engineering Platform</small>
-<p>COMMAND CENTER · V0.4</p>
+<p>COMMAND CENTER · V0.4.1</p>
 </header>
 
 <section>
@@ -191,7 +191,7 @@ footer{text-align:center;color:#71879d;font-size:12px;margin-top:30px}
 </section>
 </main>
 
-<footer>YFR AI · V0.4 · CORE READY CLIENT</footer>
+<footer>YFR AI · V0.4.1 · CORE READY CLIENT</footer>
 
 <script>
 'use strict';
@@ -480,8 +480,14 @@ async function refresh(){
   if(g!==generation)return;
   if(state.service!=='YFR_CORE'||state.api_version!==1||
      state.authenticated!==true)throw Error('خادم غير متوافق');
-  renderState(state);
   setConnection(true,'آخر تحديث: '+new Date().toLocaleTimeString());
+  try{
+   renderState(state);
+  }catch(uiError){
+   $('connectionInfo').textContent=
+    'الاتصال ناجح — خطأ عرض البيانات: '+uiError.message;
+   console.error('YFR_RENDER_ERROR',uiError);
+  }
  }catch(e){
   if(g===generation){
    setConnection(false,e.message);
